@@ -2,16 +2,16 @@ from fastapi import FastAPI, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 app = FastAPI(
-    title="Book Management api",
-    description="A production ready book management api",
+    title="Book Management API",
+    description="A production-ready Book Management API",
     version="1.0.0",
 )
 
 
 class BookCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=1000)
-    author: str = Field(min_length=1, max_length=1000)
-    published_year: int = Field(ge=-3000, le=2026)
+    title: str = Field(min_length=1, max_length=100)
+    author: str = Field(min_length=1, max_length=100)
+    published_year: int = Field(ge=-3000, le=2100)
 
     @field_validator("title", "author", mode="before")
     @classmethod
@@ -33,19 +33,13 @@ class BookReplace(BaseModel):
             return value.strip()
         return value
 
-    @model_validator(mode="after")
-    def atleast_one_field(self):
-        if not self.model_fields_set:
-            raise ValueError("Atleast one field must be provided")
-        return self
-
 
 class BookPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=1000)
     author: str | None = Field(default=None, min_length=1, max_length=1000)
     published_year: int | None = Field(default=None, ge=-3000, le=2026)
 
-    @field_validator("title", "author", mode="before")
+    @field_validator("title", "author", "published_year", mode="before")
     @classmethod
     def clean_text(cls, value):
         if value is None:
@@ -55,7 +49,7 @@ class BookPatch(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def atleast_one_field(self):
+    def validate_one_field(self):
         if not self.model_fields_set:
             raise ValueError("Atleast one field must be provided")
         return self
