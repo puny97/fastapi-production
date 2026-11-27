@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -7,6 +9,8 @@ app = FastAPI(
     description="A production-ready Book Management API",
     version="1.0.0",
 )
+
+logger = logging.getLogger(__name__)
 
 
 class BookNotFoundException(Exception):
@@ -56,7 +60,7 @@ class BookPatch(BaseModel):
     @model_validator(mode="after")
     def validate_one_field(self):
         if not self.model_fields_set:
-            raise ValueError("Atleast one field must be provided")
+            raise ValueError("At least one field must be provided")
         return self
 
 
@@ -81,6 +85,9 @@ async def book_not_found_handler(request: Request, exc: BookNotFoundException):
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+
+    logger.exception("Unhandled exeption occured")
+
     return JSONResponse(
         status_code=500,
         content={
