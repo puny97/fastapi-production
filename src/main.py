@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 app = FastAPI(
     title="Book Management api",
@@ -9,9 +9,56 @@ app = FastAPI(
 
 
 class BookCreate(BaseModel):
-    title: str
-    author: str
-    published_year: int
+    title: str = Field(min_length=1, max_length=1000)
+    author: str = Field(min_length=1, max_length=1000)
+    published_year: int = Field(ge=-3000, le=2026)
+
+    @field_validator("title", "author", mode="before")
+    @classmethod
+    def clean_text(cls, value):
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class BookReplace(BaseModel):
+    title: str = Field(min_length=1, max_length=1000)
+    author: str = Field(min_length=1, max_length=1000)
+    published_year: int = Field(ge=-3000, le=2026)
+
+    @field_validator("title", "author", mode="before")
+    @classmethod
+    def clean_text(cls, value):
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+    @model_validator(mode="after")
+    def atleast_one_field(self):
+        if not self.model_fields_set:
+            raise ValueError("Atleast one field must be provided")
+        return self
+
+
+class BookPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=1000)
+    author: str | None = Field(default=None, min_length=1, max_length=1000)
+    published_year: int | None = Field(default=None, ge=-3000, le=2026)
+
+    @field_validator("title", "author", mode="before")
+    @classmethod
+    def clean_text(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+    @model_validator(mode="after")
+    def atleast_one_field(self):
+        if not self.model_fields_set:
+            raise ValueError("Atleast one field must be provided")
+        return self
 
 
 class BookResponse(BaseModel):
@@ -60,3 +107,17 @@ def create_book(book: BookCreate):
         "author": book.author,
         "published_year": book.published_year,
     }
+
+
+@app.put("/api/v1/books/{book_id}")
+def update_book(book_id: int, book: BookReplace):
+    book_data = book.model_dump()
+
+    return {"book_id": book_id, "updated_book": book_data}
+
+
+@app.patch("/api/v1/books/{book_id}")
+def patch_book(book_id: int, book: BookPatch):
+    book_data = book.model_dump(exclude_unset=True)
+
+    return {"book_id": book_id, "updated_book": book_data}
