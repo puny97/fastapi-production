@@ -1,4 +1,5 @@
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 app = FastAPI(
@@ -6,6 +7,10 @@ app = FastAPI(
     description="A production-ready Book Management API",
     version="1.0.0",
 )
+
+
+class BookNotFoundException(Exception):
+    pass
 
 
 class BookCreate(BaseModel):
@@ -62,6 +67,30 @@ class BookResponse(BaseModel):
     published_year: int
 
 
+@app.exception_handler(BookNotFoundException)
+async def book_not_found_handler(request: Request, exc: BookNotFoundException):
+    return JSONResponse(
+        status_code=404,
+        content={
+            "success": False,
+            "message": "Book not found",
+            "error_code": "BOOK_NOT_FOUND",
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "message": "Internal server error",
+            "error_code": "INTERNAL_SERVER_ERROR",
+        },
+    )
+
+
 @app.get("/")
 def root():
     return {"message": "Welcome to Book management API"}
@@ -83,7 +112,12 @@ def about():
 
 @app.get("/api/v1/books/{book_id}")
 def get_book(book_id: int):
-    return {"book_id": book_id}
+    book = None
+
+    if book is None:
+        raise BookNotFoundException()
+
+    return book
 
 
 @app.get("/api/v1/books")
