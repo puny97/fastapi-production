@@ -14,13 +14,13 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "healthify"}
+    return {"status": "healthy"}
 
 
 @app.get("/about")
 def about():
     return {
         "name": "Book Management API",
-        "description": "A producton ready book management api",
-        "version": 1.0,
+        "description": "A production-ready book management api",
+        "version": "1.0.0",
     }
