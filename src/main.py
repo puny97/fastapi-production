@@ -22,9 +22,9 @@ class BookCreate(BaseModel):
 
 
 class BookReplace(BaseModel):
-    title: str = Field(min_length=1, max_length=1000)
-    author: str = Field(min_length=1, max_length=1000)
-    published_year: int = Field(ge=-3000, le=2026)
+    title: str = Field(min_length=1, max_length=100)
+    author: str = Field(min_length=1, max_length=100)
+    published_year: int = Field(ge=-3000, le=2100)
 
     @field_validator("title", "author", mode="before")
     @classmethod
@@ -35,13 +35,13 @@ class BookReplace(BaseModel):
 
 
 class BookPatch(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=1000)
-    author: str | None = Field(default=None, min_length=1, max_length=1000)
-    published_year: int | None = Field(default=None, ge=-3000, le=2026)
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+    author: str | None = Field(default=None, min_length=1, max_length=100)
+    published_year: int | None = Field(default=None, ge=-3000, le=2100)
 
     @field_validator("title", "author", "published_year", mode="before")
     @classmethod
-    def clean_text(cls, value):
+    def validate_non_null_and_clean_text(cls, value):
         if value is None:
             raise ValueError("This field cannot be null")
         if isinstance(value, str):
