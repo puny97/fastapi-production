@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 app = FastAPI(
     title="Book Management api",
-    description="A producton ready book management api",
+    description="A production ready book management api",
     version="1.0.0",
 )
 
@@ -47,7 +47,7 @@ def get_book(book_id: int):
 
 @app.get("/api/v1/books")
 def get_books(
-    page: int = Query(default=1, gt=1), limit: int = Query(default=10, gt=0, le=100)
+    page: int = Query(default=1, gt=0), limit: int = Query(default=10, gt=0, le=100)
 ):
     return {"page": page, "limit": limit}
 
