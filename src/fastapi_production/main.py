@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from fastapi_production.authentication import router as auth_router
+
 books = {
     1: {"id": 1, "title": "Python Basics", "author": "John", "published_year": 2020},
     2: {"id": 2, "title": "FastAPI Guide", "author": "Alex", "published_year": 2024},
@@ -18,6 +20,8 @@ app = FastAPI(
     description="A production-ready Book Management API",
     version="1.0.0",
 )
+
+app.include_router(auth_router)
 
 logger = logging.getLogger(__name__)
 
