@@ -1,11 +1,17 @@
 import logging
 import time
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, Query, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+books = {
+    1: {"id": 1, "title": "Python Basics", "author": "John", "published_year": 2020},
+    2: {"id": 2, "title": "FastAPI Guide", "author": "Alex", "published_year": 2024},
+}
 
 app = FastAPI(
     title="Book Management API",
@@ -89,7 +95,7 @@ async def book_not_found_handler(request: Request, exc: BookNotFoundException):
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
 
-    logger.exception("Unhandled exception occured")
+    logger.exception("Unhandled exception occurred")
 
     return JSONResponse(
         status_code=500,
@@ -135,6 +141,25 @@ app.add_middleware(
 )
 
 
+def get_pagination(
+    page: int = Query(default=1, gt=0), limit: int = Query(default=10, gt=0, le=100)
+):
+    return {"page": page, "limit": limit}
+
+
+def get_book_by_id(book_id: int):
+    book = books.get(book_id)
+
+    if book is None:
+        raise BookNotFoundException()
+
+    return book
+
+
+PaginationDep = Annotated[dict, Depends(get_pagination)]
+BookDep = Annotated[dict, Depends(get_book_by_id)]
+
+
 @app.get("/")
 def root():
     return {"message": "Welcome to Book management API"}
@@ -155,20 +180,13 @@ def about():
 
 
 @app.get("/api/v1/books/{book_id}")
-def get_book(book_id: int):
-    book = None
-
-    if book is None:
-        raise BookNotFoundException()
-
+def get_book(book: BookDep):
     return book
 
 
 @app.get("/api/v1/books")
-def get_books(
-    page: int = Query(default=1, gt=0), limit: int = Query(default=10, gt=0, le=100)
-):
-    return {"page": page, "limit": limit}
+def get_books(paginated_data: PaginationDep):
+    return paginated_data
 
 
 @app.post("/api/v1/books", response_model=BookResponse, status_code=201)
@@ -193,3 +211,8 @@ def patch_book(book_id: int, book: BookPatch):
     book_data = book.model_dump(exclude_unset=True)
 
     return {"book_id": book_id, "updated_book": book_data}
+
+
+@app.get("/api/v1/authors")
+def get_authors(paginated_data: PaginationDep):
+    return paginated_data
